@@ -1,0 +1,18 @@
+127.0.0.1 - - [19/Jun/2026 16:37:11] "HEAD /BoyzChat.apk HTTP/1.1" 200 -
+192.168.10.166 - - [19/Jun/2026 16:39:00] "GET /BoyzChat.apk HTTP/1.1" 200 -
+192.168.10.166 - - [19/Jun/2026 16:41:30] "GET /BoyzChat.apk HTTP/1.1" 304 -
+192.168.10.166 - - [19/Jun/2026 16:41:43] code 404, message File not found
+192.168.10.166 - - [19/Jun/2026 16:41:43] "GET /BoyzChat HTTP/1.1" 404 -
+192.168.10.166 - - [19/Jun/2026 16:42:01] "GET /BoyzChat.apk HTTP/1.1" 304 -
+127.0.0.1 - - [19/Jun/2026 16:42:35] "HEAD /BoyzChat.apk HTTP/1.1" 200 -
+192.168.10.166 - - [19/Jun/2026 16:42:48] "GET /BoyzChat.apk HTTP/1.1" 200 -
+127.0.0.1 - - [19/Jun/2026 16:52:31] "HEAD /BoyzChat.apk HTTP/1.1" 200 -
+192.168.10.166 - - [19/Jun/2026 16:53:27] code 404, message File not found
+192.168.10.166 - - [19/Jun/2026 16:53:27] "GET /BoyzChat HTTP/1.1" 404 -
+192.168.10.166 - - [19/Jun/2026 16:53:35] "GET /BoyzChat.apk HTTP/1.1" 200 -
+127.0.0.1 - - [19/Jun/2026 17:19:23] "HEAD /BoyzChat.apk HTTP/1.1" 200 -
+192.168.10.166 - - [19/Jun/2026 17:21:02] "GET /BoyzChat.apk HTTP/1.1" 200 -
+127.0.0.1 - - [19/Jun/2026 17:26:03] "HEAD /BoyzChat.apk HTTP/1.1" 200 -
+127.0.0.1 - - [19/Jun/2026 17:44:01] "HEAD /BoyzChat.apk HTTP/1.1" 200 -
+127.0.0.1 - - [19/Jun/2026 17:46:12] "HEAD /BoyzChat.apk HTTP/1.1" 200 -
+192.168.10.166 - - [19/Jun/2026 17:58:10] "GET /BoyzChat.apk HTTP/1.1" 200 -

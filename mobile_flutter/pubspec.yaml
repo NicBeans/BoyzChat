@@ -1,0 +1,27 @@
+name: boyzchat_mobile
+description: Draft Flutter client for BoyzChat Android now, iOS later.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  emoji_picker_flutter: ^4.3.0
+  http: ^1.2.2
+  image_picker: ^1.1.2
+  shared_preferences: ^2.3.3
+  video_player: ^2.11.1
+  web_socket_channel: ^3.0.1
+  firebase_core: ^4.11.0
+  firebase_messaging: ^16.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
