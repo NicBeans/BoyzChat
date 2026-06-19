@@ -41,11 +41,13 @@ Future<void> main() async {
 }
 
 const _themeKey = 'theme_choice';
+const _customThemeColorsKey = 'custom_theme_colors';
+
 final appThemeChoice = ValueNotifier<BoyzChatThemeChoice>(
   BoyzChatThemeChoice.classic,
 );
 
-enum BoyzChatThemeChoice { classic, ocean, midnight, sunset }
+enum BoyzChatThemeChoice { classic, ocean, midnight, sunset, blood, custom }
 
 class BoyzChatPalette {
   const BoyzChatPalette({
@@ -108,7 +110,135 @@ class _BoyzChatTheme extends InheritedWidget {
       oldWidget.palette != palette;
 }
 
-BoyzChatPalette paletteFor(BoyzChatThemeChoice choice) {
+class CustomThemeColors {
+  const CustomThemeColors({
+    required this.brand,
+    required this.backgroundStart,
+    required this.backgroundEnd,
+    required this.myBubble,
+    required this.otherBubble,
+  });
+
+  final Color brand;
+  final Color backgroundStart;
+  final Color backgroundEnd;
+  final Color myBubble;
+  final Color otherBubble;
+
+  CustomThemeColors copyWith({
+    Color? brand,
+    Color? backgroundStart,
+    Color? backgroundEnd,
+    Color? myBubble,
+    Color? otherBubble,
+  }) {
+    return CustomThemeColors(
+      brand: brand ?? this.brand,
+      backgroundStart: backgroundStart ?? this.backgroundStart,
+      backgroundEnd: backgroundEnd ?? this.backgroundEnd,
+      myBubble: myBubble ?? this.myBubble,
+      otherBubble: otherBubble ?? this.otherBubble,
+    );
+  }
+
+  Map<String, String> toJson() => {
+        'brand': colorToHex(brand),
+        'backgroundStart': colorToHex(backgroundStart),
+        'backgroundEnd': colorToHex(backgroundEnd),
+        'myBubble': colorToHex(myBubble),
+        'otherBubble': colorToHex(otherBubble),
+      };
+
+  static CustomThemeColors fromJson(Map<String, dynamic> json) {
+    return CustomThemeColors(
+      brand: parseColor(json['brand']) ?? defaults.brand,
+      backgroundStart:
+          parseColor(json['backgroundStart']) ?? defaults.backgroundStart,
+      backgroundEnd:
+          parseColor(json['backgroundEnd']) ?? defaults.backgroundEnd,
+      myBubble: parseColor(json['myBubble']) ?? defaults.myBubble,
+      otherBubble: parseColor(json['otherBubble']) ?? defaults.otherBubble,
+    );
+  }
+
+  static const defaults = CustomThemeColors(
+    brand: Color(0xFF8A0303),
+    backgroundStart: Color(0xFF050505),
+    backgroundEnd: Color(0xFF260000),
+    myBubble: Color(0xFF5A0000),
+    otherBubble: Color(0xFF171717),
+  );
+}
+
+String colorToHex(Color color) =>
+    '#${color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()}';
+
+Color? parseColor(dynamic raw) {
+  if (raw == null) return null;
+  var value = raw.toString().trim().toUpperCase();
+  if (value.isEmpty) return null;
+  value = value.replaceFirst('#', '').replaceFirst('0X', '');
+  if (value.length == 6) value = 'FF$value';
+  if (value.length != 8) return null;
+  final parsed = int.tryParse(value, radix: 16);
+  return parsed == null ? null : Color(parsed);
+}
+
+Color blendColors(Color start, Color end, double amount) =>
+    Color.lerp(start, end, amount)!;
+
+Brightness brightnessForBackground(Color start, Color end) {
+  final luminance = (start.computeLuminance() + end.computeLuminance()) / 2;
+  return luminance < 0.42 ? Brightness.dark : Brightness.light;
+}
+
+BoyzChatPalette customPaletteFor(CustomThemeColors colors) {
+  final brightness = brightnessForBackground(
+    colors.backgroundStart,
+    colors.backgroundEnd,
+  );
+  final isDark = brightness == Brightness.dark;
+  return BoyzChatPalette(
+    choice: BoyzChatThemeChoice.custom,
+    name: 'Custom',
+    description: 'Your own core colors, applied across the app.',
+    brightness: brightness,
+    seed: colors.brand,
+    appBar: isDark
+        ? blendColors(colors.backgroundStart, colors.brand, 0.28)
+        : colors.brand,
+    brand: colors.brand,
+    authTop: isDark
+        ? colors.backgroundStart
+        : blendColors(colors.brand, Colors.black, 0.18),
+    authMiddle: colors.brand,
+    authBottom: colors.backgroundEnd,
+    chatStart: colors.backgroundStart,
+    chatEnd: colors.backgroundEnd,
+    chatGradientColors: [
+      colors.backgroundStart,
+      blendColors(colors.backgroundStart, colors.brand, isDark ? 0.18 : 0.08),
+      blendColors(colors.backgroundEnd, colors.brand, isDark ? 0.22 : 0.12),
+      colors.backgroundEnd,
+    ],
+    myBubble: colors.myBubble,
+    otherBubble: colors.otherBubble,
+    composerBar: colors.brand.withValues(alpha: isDark ? 0.18 : 0.10),
+    inputFill: colors.otherBubble,
+    statusConnected: isDark
+        ? blendColors(colors.backgroundStart, colors.brand, 0.34)
+        : blendColors(colors.brand, Colors.white, 0.82),
+    statusDisconnected:
+        isDark ? const Color(0xFF3A2A10) : const Color(0xFFFFF3CD),
+    senderName:
+        isDark ? blendColors(colors.brand, Colors.white, 0.32) : colors.brand,
+  );
+}
+
+BoyzChatPalette paletteFor(
+  BoyzChatThemeChoice choice, {
+  CustomThemeColors? customColors,
+}) {
   switch (choice) {
     case BoyzChatThemeChoice.ocean:
       return const BoyzChatPalette(
@@ -194,6 +324,36 @@ BoyzChatPalette paletteFor(BoyzChatThemeChoice choice) {
         statusDisconnected: Color(0xFFFFF8D6),
         senderName: Color(0xFFE64A19),
       );
+    case BoyzChatThemeChoice.blood:
+      return const BoyzChatPalette(
+        choice: BoyzChatThemeChoice.blood,
+        name: 'Blood Moon',
+        description: 'Blood red accents on deep black surfaces.',
+        brightness: Brightness.dark,
+        seed: Color(0xFF8A0303),
+        appBar: Color(0xFF120000),
+        brand: Color(0xFFB11212),
+        authTop: Color(0xFF030303),
+        authMiddle: Color(0xFF5A0000),
+        authBottom: Color(0xFF120000),
+        chatStart: Color(0xFF050505),
+        chatEnd: Color(0xFF260000),
+        chatGradientColors: [
+          Color(0xFF050505),
+          Color(0xFF100000),
+          Color(0xFF1A0000),
+          Color(0xFF260000),
+        ],
+        myBubble: Color(0xFF5A0000),
+        otherBubble: Color(0xFF171717),
+        composerBar: Color(0x66400000),
+        inputFill: Color(0xFF171717),
+        statusConnected: Color(0xFF3D0909),
+        statusDisconnected: Color(0xFF3A2A10),
+        senderName: Color(0xFFFF6B6B),
+      );
+    case BoyzChatThemeChoice.custom:
+      return customPaletteFor(customColors ?? CustomThemeColors.defaults);
     case BoyzChatThemeChoice.classic:
       return const BoyzChatPalette(
         choice: BoyzChatThemeChoice.classic,
@@ -225,6 +385,13 @@ BoyzChatPalette paletteFor(BoyzChatThemeChoice choice) {
   }
 }
 
+final customThemeColors = ValueNotifier<CustomThemeColors>(
+  CustomThemeColors.defaults,
+);
+final appThemePalette = ValueNotifier<BoyzChatPalette>(
+  paletteFor(BoyzChatThemeChoice.classic),
+);
+
 class BoyzChatApp extends StatefulWidget {
   const BoyzChatApp({super.key});
 
@@ -241,19 +408,34 @@ class _BoyzChatAppState extends State<BoyzChatApp> {
 
   Future<void> restoreThemeChoice() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedCustom = prefs.getString(_customThemeColorsKey);
+    if (savedCustom != null) {
+      try {
+        final decoded = jsonDecode(savedCustom) as Map<String, dynamic>;
+        customThemeColors.value = CustomThemeColors.fromJson(decoded);
+      } catch (_) {
+        customThemeColors.value = CustomThemeColors.defaults;
+      }
+    }
+
     final saved = prefs.getString(_themeKey);
     final choice = BoyzChatThemeChoice.values
-        .cast<BoyzChatThemeChoice?>()
-        .firstWhere((choice) => choice?.name == saved, orElse: () => null);
-    if (choice != null) appThemeChoice.value = choice;
+            .cast<BoyzChatThemeChoice?>()
+            .firstWhere((choice) => choice?.name == saved,
+                orElse: () => null) ??
+        BoyzChatThemeChoice.classic;
+    appThemeChoice.value = choice;
+    appThemePalette.value = paletteFor(
+      choice,
+      customColors: customThemeColors.value,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<BoyzChatThemeChoice>(
-      valueListenable: appThemeChoice,
-      builder: (context, choice, _) {
-        final palette = paletteFor(choice);
+    return ValueListenableBuilder<BoyzChatPalette>(
+      valueListenable: appThemePalette,
+      builder: (context, palette, _) {
         return _BoyzChatTheme(
           palette: palette,
           child: MaterialApp(
@@ -266,7 +448,7 @@ class _BoyzChatAppState extends State<BoyzChatApp> {
               ),
               useMaterial3: true,
               scaffoldBackgroundColor: palette.chatStart,
-              cardColor: palette.isDark ? const Color(0xFF18212F) : null,
+              cardColor: palette.isDark ? palette.otherBubble : null,
               appBarTheme: AppBarTheme(
                 backgroundColor: palette.appBar,
                 foregroundColor: Colors.white,
@@ -325,6 +507,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool isRestoring = true;
   bool showEmojiPicker = false;
   String statusText = 'Loading saved setup...';
+  Timer? statusClearTimer;
   WebSocketChannel? channel;
   StreamSubscription<dynamic>? channelSubscription;
   StreamSubscription<String>? fcmTokenSubscription;
@@ -566,12 +749,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void showStatus(String message, {bool snack = false}) {
     if (!mounted) return;
+    statusClearTimer?.cancel();
     setState(() => statusText = message);
-    if (snack) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
-    }
+    statusClearTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted || statusText != message) return;
+      setState(() {
+        if (connected) {
+          statusText = 'Connected. Send a message below.';
+        } else if (authenticated) {
+          statusText = 'Realtime connection closed. Tap reconnect.';
+        } else {
+          statusText = 'Enter your details, then Register or Login.';
+        }
+      });
+    });
   }
 
   Future<void> saveConnection({required String authToken}) async {
@@ -962,44 +1153,218 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> applyThemeChoice(
+    BoyzChatThemeChoice choice, {
+    CustomThemeColors? customColors,
+  }) async {
+    if (customColors != null) customThemeColors.value = customColors;
+    appThemeChoice.value = choice;
+    appThemePalette.value = paletteFor(
+      choice,
+      customColors: customThemeColors.value,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_themeKey, choice.name);
+    if (customColors != null) {
+      await prefs.setString(
+        _customThemeColorsKey,
+        jsonEncode(customColors.toJson()),
+      );
+    }
+  }
+
+  Future<Color?> showColorChoiceDialog(Color selected) {
+    return showDialog<Color>(
+      context: context,
+      builder: (context) => _ColorChoiceDialog(selected: selected),
+    );
+  }
+
+  Future<void> showCustomThemeEditor() async {
+    var draft = customThemeColors.value;
+    final saved = await showDialog<CustomThemeColors>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final preview = paletteFor(
+            BoyzChatThemeChoice.custom,
+            customColors: draft,
+          );
+
+          Future<void> pickColor(
+            Color current,
+            ValueChanged<Color> update,
+          ) async {
+            final picked = await showColorChoiceDialog(current);
+            if (picked == null || !dialogContext.mounted) return;
+            setDialogState(() => update(picked));
+          }
+
+          return AlertDialog(
+            title: const Text('Customize theme'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Pick the core colors; BoyzChat derives the rest of the app from them.',
+                  ),
+                  const SizedBox(height: 12),
+                  _CustomColorRow(
+                    label: 'Accent / buttons',
+                    color: draft.brand,
+                    onTap: () => pickColor(
+                      draft.brand,
+                      (color) => draft = draft.copyWith(brand: color),
+                    ),
+                  ),
+                  _CustomColorRow(
+                    label: 'Background start',
+                    color: draft.backgroundStart,
+                    onTap: () => pickColor(
+                      draft.backgroundStart,
+                      (color) => draft = draft.copyWith(backgroundStart: color),
+                    ),
+                  ),
+                  _CustomColorRow(
+                    label: 'Background end',
+                    color: draft.backgroundEnd,
+                    onTap: () => pickColor(
+                      draft.backgroundEnd,
+                      (color) => draft = draft.copyWith(backgroundEnd: color),
+                    ),
+                  ),
+                  _CustomColorRow(
+                    label: 'My message bubble',
+                    color: draft.myBubble,
+                    onTap: () => pickColor(
+                      draft.myBubble,
+                      (color) => draft = draft.copyWith(myBubble: color),
+                    ),
+                  ),
+                  _CustomColorRow(
+                    label: 'Other message bubble',
+                    color: draft.otherBubble,
+                    onTap: () => pickColor(
+                      draft.otherBubble,
+                      (color) => draft = draft.copyWith(otherBubble: color),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: preview.chatGradientColors,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Preview',
+                          style: TextStyle(
+                            color: preview.senderName,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: _ThemePreviewBubble(
+                            text: 'My message',
+                            color: preview.myBubble,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _ThemePreviewBubble(
+                          text: 'Friend message',
+                          color: preview.otherBubble,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => setDialogState(
+                  () => draft = CustomThemeColors.defaults,
+                ),
+                child: const Text('Reset'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(draft),
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (saved == null) return;
+    await applyThemeChoice(BoyzChatThemeChoice.custom, customColors: saved);
+    if (!mounted) return;
+    showStatus('Custom theme applied.', snack: true);
+  }
+
   Future<void> showThemePicker() async {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
           child: ValueListenableBuilder<BoyzChatThemeChoice>(
             valueListenable: appThemeChoice,
-            builder: (context, selected, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Choose theme',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 10),
-                ...BoyzChatThemeChoice.values.map(
-                  (choice) => _ThemeOptionTile(
-                    palette: paletteFor(choice),
-                    selected: choice == selected,
-                    onTap: () async {
-                      appThemeChoice.value = choice;
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.setString(_themeKey, choice.name);
-                      if (!context.mounted) return;
-                      Navigator.of(context).pop();
-                      showStatus(
-                        '${paletteFor(choice).name} theme applied.',
-                        snack: true,
-                      );
-                    },
+            builder: (context, selected, _) => SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Choose theme',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  ...BoyzChatThemeChoice.values.map((choice) {
+                    final palette = paletteFor(
+                      choice,
+                      customColors: customThemeColors.value,
+                    );
+                    return _ThemeOptionTile(
+                      palette: palette,
+                      selected: choice == selected,
+                      onTap: () async {
+                        Navigator.of(context).pop();
+                        if (choice == BoyzChatThemeChoice.custom) {
+                          await showCustomThemeEditor();
+                          return;
+                        }
+                        await applyThemeChoice(choice);
+                        if (!mounted) return;
+                        showStatus('${palette.name} theme applied.',
+                            snack: true);
+                      },
+                    );
+                  }),
+                ],
+              ),
             ),
           ),
         ),
@@ -1267,6 +1632,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setBackgroundRealtimeVisible(false);
     fcmTokenSubscription?.cancel();
     fcmMessageOpenedSubscription?.cancel();
+    statusClearTimer?.cancel();
     channelSubscription?.cancel();
     channel?.sink.close();
     serverController.dispose();
@@ -1771,6 +2137,203 @@ class _ThemeOptionTile extends StatelessWidget {
   }
 }
 
+class _CustomColorRow extends StatelessWidget {
+  const _CustomColorRow({
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(colorToHex(color)),
+      trailing: _ColorDot(color: color, size: 34),
+      onTap: onTap,
+    );
+  }
+}
+
+class _ThemePreviewBubble extends StatelessWidget {
+  const _ThemePreviewBubble({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground =
+        color.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(color: foreground, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _ColorChoiceDialog extends StatefulWidget {
+  const _ColorChoiceDialog({required this.selected});
+
+  final Color selected;
+
+  @override
+  State<_ColorChoiceDialog> createState() => _ColorChoiceDialogState();
+}
+
+class _ColorChoiceDialogState extends State<_ColorChoiceDialog> {
+  static const swatches = [
+    Color(0xFF050505),
+    Color(0xFF171717),
+    Color(0xFF2B2B2B),
+    Color(0xFF5A0000),
+    Color(0xFF8A0303),
+    Color(0xFFB11212),
+    Color(0xFFE53935),
+    Color(0xFFFF6B6B),
+    Color(0xFF7B1FA2),
+    Color(0xFF7C4DFF),
+    Color(0xFF0288D1),
+    Color(0xFF00ACC1),
+    Color(0xFF128C7E),
+    Color(0xFF43A047),
+    Color(0xFFFF9800),
+    Color(0xFFFFE0B2),
+    Color(0xFFF7F3EC),
+    Color(0xFFFFFFFF),
+  ];
+
+  late final TextEditingController controller;
+  Color? parsed;
+
+  @override
+  void initState() {
+    super.initState();
+    parsed = widget.selected;
+    controller = TextEditingController(text: colorToHex(widget.selected));
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void updateFromText(String value) {
+    setState(() => parsed = parseColor(value));
+  }
+
+  void selectSwatch(Color color) {
+    controller.text = colorToHex(color);
+    setState(() => parsed = color);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Pick color'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                labelText: 'Hex color',
+                hintText: '#FF8A0303 or #8A0303',
+              ),
+              textCapitalization: TextCapitalization.characters,
+              onChanged: updateFromText,
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final color in swatches)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => selectSwatch(color),
+                    child: _ColorDot(
+                      color: color,
+                      selected: parsed == color,
+                      size: 34,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed:
+              parsed == null ? null : () => Navigator.of(context).pop(parsed),
+          child: const Text('Use color'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ColorDot extends StatelessWidget {
+  const _ColorDot({
+    required this.color,
+    this.selected = false,
+    this.size = 26,
+  });
+
+  final Color color;
+  final bool selected;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color:
+              selected ? Theme.of(context).colorScheme.primary : Colors.white,
+          width: selected ? 3 : 2,
+        ),
+        boxShadow: const [
+          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 1)),
+        ],
+      ),
+      child: selected
+          ? Icon(
+              Icons.check,
+              color: color.computeLuminance() > 0.45
+                  ? Colors.black87
+                  : Colors.white,
+              size: size * 0.55,
+            )
+          : null,
+    );
+  }
+}
+
 class _AttachmentAction extends StatelessWidget {
   const _AttachmentAction({
     required this.icon,
@@ -1975,6 +2538,7 @@ class _RoomAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = BoyzChatPalette.of(context);
     final url = resolvedProfilePictureUrl();
     if (url != null && url.isNotEmpty) {
       return ClipOval(
@@ -1983,11 +2547,11 @@ class _RoomAvatar extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => fallbackAvatar(),
+          errorBuilder: (context, error, stackTrace) => fallbackAvatar(palette),
         ),
       );
     }
-    return fallbackAvatar();
+    return fallbackAvatar(palette);
   }
 
   String? resolvedProfilePictureUrl() {
@@ -1998,13 +2562,13 @@ class _RoomAvatar extends StatelessWidget {
     return '$serverBaseUrl$url';
   }
 
-  Widget fallbackAvatar() {
+  Widget fallbackAvatar(BoyzChatPalette palette) {
     final initial = name.trim().isEmpty ? 'B' : name.trim().substring(0, 1);
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        color: Color(0xFF128C7E),
+      decoration: BoxDecoration(
+        color: palette.brand,
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -2070,7 +2634,8 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = BoyzChatPalette.of(context);
+    final foreground =
+        color.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -2086,16 +2651,22 @@ class _StatusBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: palette.appBar, size: 20),
+          Icon(icon, color: foreground, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           if (actionLabel != null)
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+            TextButton(
+              onPressed: onAction,
+              child: Text(actionLabel!),
+            ),
         ],
       ),
     );
